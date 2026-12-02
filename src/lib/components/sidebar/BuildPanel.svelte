@@ -34,7 +34,17 @@
   let unsupportedImage = $state(false);
 
   // AreaSummaryPanel moved to top bar dialog
-  let activeTab = $state<'draw' | 'rooms' | 'objects'>('draw');
+  let activeTab = $state<'products' | 'draw' | 'rooms' | 'objects'>('draw');
+  // The only product for sale right now; price is presentational only — there's no
+  // checkout/payment backend, so "Buy Now" just shows a confirmation message.
+  const products = [
+    { catalogId: 'murphy_bed_desk', price: 4000 },
+  ];
+  let orderConfirmedFor = $state<string | null>(null);
+  function buyProduct(catalogId: string) {
+    orderConfirmedFor = catalogId;
+    setTimeout(() => { orderConfirmedFor = null; }, 3000);
+  }
   let constructionOpen = $state(true);
   let selectedCategory = $state<string>('All');
   // RoomPlan import dialog state
@@ -400,6 +410,10 @@
   <!-- Tabs -->
   <div class="flex border-b border-border">
     <button
+      class="flex-1 py-2.5 text-xs font-semibold uppercase tracking-wide {activeTab === 'products' ? 'text-text-primary border-b-2 border-primary bg-primary-soft' : 'text-text-secondary hover:text-text-primary'}"
+      onclick={() => activeTab = 'products'}
+    >{$t('buildTools.products')}</button>
+    <button
       class="flex-1 py-2.5 text-xs font-semibold uppercase tracking-wide {activeTab === 'draw' ? 'text-text-primary border-b-2 border-primary bg-primary-soft' : 'text-text-secondary hover:text-text-primary'}"
       onclick={() => activeTab = 'draw'}
     >{$t('buildTools.build')}</button>
@@ -414,7 +428,34 @@
   </div>
 
   <div class="flex-1 overflow-y-auto p-3">
-    {#if activeTab === 'draw'}
+    {#if activeTab === 'products'}
+      <div class="space-y-3">
+        <h3 class="text-xs font-semibold text-text-tertiary uppercase mb-1">{$t('buildTools.products')}</h3>
+        {#each products as product}
+          {@const def = furnitureCatalog.find(f => f.id === product.catalogId)}
+          {#if def}
+            <div class="rounded-md bg-surface border border-border shadow-sm overflow-hidden">
+              <div class="w-full h-32 bg-surface-muted flex items-center justify-center p-4">
+                <FurnitureThumbnail catalogId={def.id} name={furnitureName(def.id, $locale)} color={def.color} />
+              </div>
+              <div class="p-3 space-y-1.5">
+                <div class="font-semibold text-sm text-text-primary">{furnitureName(def.id, $locale)}</div>
+                <div class="text-xs text-text-secondary">{def.width} × {def.depth} × {def.height} cm</div>
+                <div class="text-lg font-semibold text-text-primary tabular-nums">${product.price.toLocaleString('en-US')}</div>
+                <button
+                  class="w-full h-12 rounded-xs bg-success text-white text-sm font-semibold hover:opacity-90 transition-opacity"
+                  onclick={() => buyProduct(def.id)}
+                >{$t('products.buyNow')}</button>
+                {#if orderConfirmedFor === def.id}
+                  <p role="status" class="text-xs text-success text-center">{$t('products.confirmed')}</p>
+                {/if}
+              </div>
+            </div>
+          {/if}
+        {/each}
+      </div>
+
+    {:else if activeTab === 'draw'}
       <div class="space-y-1">
         <h3 class="text-xs font-semibold text-text-tertiary uppercase mb-2">{$t('buildTools.tools')}</h3>
         <button
