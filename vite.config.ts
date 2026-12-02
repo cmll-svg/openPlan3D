@@ -1,4 +1,5 @@
-import adapter from '@sveltejs/adapter-node';
+import nodeAdapter from '@sveltejs/adapter-node';
+import vercelAdapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
@@ -20,6 +21,8 @@ export default defineConfig({
       },
     },
     renderLabAsset(), catalogAssets(), tailwindcss(),
-    sveltekit({ adapter: adapter(), alias: { $lib: 'src/lib' } }),
+    // Vercel's build sets its own env var; everywhere else (Firebase App Hosting
+    // included) keeps the standalone Node server adapter apphosting.yaml expects.
+    sveltekit({ adapter: process.env.VERCEL ? vercelAdapter() : nodeAdapter(), alias: { $lib: 'src/lib' } }),
   ]
 });
